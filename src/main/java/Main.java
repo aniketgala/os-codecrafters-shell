@@ -107,7 +107,7 @@ public class Main {
             if (escaping) {
                 current.append(ch);
                 escaping = false;
-            } else if (!inSingleQuotes && !inDoubleQuotes && ch == '\\') {
+            } else if (!inSingleQuotes && ch == '\\') {
                 escaping = true;
             } else if (ch == '\'' && !inDoubleQuotes) {
                 inSingleQuotes = !inSingleQuotes;
