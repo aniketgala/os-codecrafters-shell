@@ -1,4 +1,6 @@
 import java.io.File;
+import java.io.FileWriter;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
@@ -15,15 +17,16 @@ public class Main {
             System.out.print("$ ");
             String input = scanner.nextLine();
             List<String> parts = parseArguments(input);
+            Redirect redirect = parseRedirect(parts);
 
             if (parts.isEmpty()) {
                 continue;
             } else if (parts.get(0).equals("exit")) {
                 break;
             } else if (parts.get(0).equals("echo")) {
-                System.out.println(String.join(" ", parts.subList(1, parts.size())));
+                writeOutput(String.join(" ", parts.subList(1, parts.size())) + "\n", redirect);
             } else if (parts.get(0).equals("pwd")) {
-                System.out.println(currentDirectory.getAbsolutePath());
+                writeOutput(currentDirectory.getAbsolutePath() + "\n", redirect);
             } else if (parts.get(0).equals("cd")) {
                 String directory = parts.size() > 1 ? parts.get(1) : "";
                 if (directory.equals("~")) {
@@ -46,7 +49,7 @@ public class Main {
                 String command = parts.size() > 1 ? parts.get(1) : "";
 
                 if (builtins.contains(command)) {
-                    System.out.println(command + " is a shell builtin");
+                    writeOutput(command + " is a shell builtin\n", redirect);
                 } else {
                     String path = System.getenv("PATH");
                     boolean found = false;
@@ -62,7 +65,7 @@ public class Main {
                     }
 
                     if (!found) {
-                        System.out.println(command + ": not found");
+                        writeOutput(command + ": not found\n", redirect);
                     }
                 }
             } else {
@@ -75,9 +78,12 @@ public class Main {
                     File file = new File(dir, command);
 
                     if (file.exists() && file.canExecute()) {
-                        ProcessBuilder pb = new ProcessBuilder(parts);
+                        ProcessBuilder pb = new ProcessBuilder(redirect.arguments);
                         pb.directory(currentDirectory);
-                        pb.inheritIO();
+                        if (redirect.outputFile != null) {
+                            pb.redirectOutput(redirect.outputFile);
+                        }
+                        pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                         Process process = pb.start();
                         process.waitFor();
                         found = true;
@@ -128,5 +134,43 @@ public class Main {
         }
 
         return parts;
+    }
+
+    private static Redirect parseRedirect(List<String> parts) {
+        List<String> arguments = new ArrayList<>();
+        File outputFile = null;
+
+        for (int i = 0; i < parts.size(); i++) {
+            String part = parts.get(i);
+
+            if ((part.equals(">") || part.equals("1>")) && i + 1 < parts.size()) {
+                outputFile = new File(parts.get(i + 1));
+                i++;
+            } else {
+                arguments.add(part);
+            }
+        }
+
+        return new Redirect(arguments, outputFile);
+    }
+
+    private static void writeOutput(String output, Redirect redirect) throws IOException {
+        if (redirect.outputFile == null) {
+            System.out.print(output);
+        } else {
+            try (FileWriter writer = new FileWriter(redirect.outputFile)) {
+                writer.write(output);
+            }
+        }
+    }
+
+    private static class Redirect {
+        private final List<String> arguments;
+        private final File outputFile;
+
+        private Redirect(List<String> arguments, File outputFile) {
+            this.arguments = arguments;
+            this.outputFile = outputFile;
+        }
     }
 }
