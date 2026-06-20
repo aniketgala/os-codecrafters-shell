@@ -90,22 +90,26 @@ public class Main {
                 boolean found = false;
 
                 for (String dir : path.split(":")) {
-                    File file = new File(dir, command);
+                        File file = new File(dir, command);
 
-                    if (file.exists() && file.canExecute()) {
-                        ProcessBuilder pb = new ProcessBuilder(redirect.arguments);
-                        pb.directory(currentDirectory);
-                        pb.redirectOutput(ProcessBuilder.Redirect.PIPE);
-                        if (redirect.errorFile == null) {
-                            pb.redirectError(ProcessBuilder.Redirect.INHERIT);
-                        } else {
-                            pb.redirectError(ProcessBuilder.Redirect.PIPE);
-                        }
-                        Process process = pb.start();
-                        if (background) {
-                            System.out.println("[1] " + process.pid());
-                            found = true;
-                            break;
+                        if (file.exists() && file.canExecute()) {
+                            ProcessBuilder pb = new ProcessBuilder(redirect.arguments);
+                            pb.directory(currentDirectory);
+                            if (background) {
+                                pb.inheritIO();
+                            } else {
+                                pb.redirectOutput(ProcessBuilder.Redirect.PIPE);
+                                if (redirect.errorFile == null) {
+                                    pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                                } else {
+                                    pb.redirectError(ProcessBuilder.Redirect.PIPE);
+                                }
+                            }
+                            Process process = pb.start();
+                            if (background) {
+                                System.out.println("[1] " + process.pid());
+                                found = true;
+                                break;
                         }
                         String output;
                         String errorOutput = "";
