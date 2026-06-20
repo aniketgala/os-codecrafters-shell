@@ -1,6 +1,8 @@
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
@@ -58,7 +60,7 @@ public class Main {
                         File file = new File(dir, command);
 
                         if (file.exists() && file.canExecute()) {
-                            System.out.println(command + " is " + file.getAbsolutePath());
+                            writeOutput(command + " is " + file.getAbsolutePath() + "\n", redirect);
                             found = true;
                             break;
                         }
@@ -80,12 +82,15 @@ public class Main {
                     if (file.exists() && file.canExecute()) {
                         ProcessBuilder pb = new ProcessBuilder(redirect.arguments);
                         pb.directory(currentDirectory);
-                        if (redirect.outputFile != null) {
-                            pb.redirectOutput(redirect.outputFile);
-                        }
                         pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                        pb.redirectOutput(ProcessBuilder.Redirect.PIPE);
                         Process process = pb.start();
+                        String output;
+                        try (InputStream inputStream = process.getInputStream()) {
+                            output = new String(inputStream.readAllBytes(), StandardCharsets.UTF_8);
+                        }
                         process.waitFor();
+                        writeOutput(output, redirect);
                         found = true;
                         break;
                     }
