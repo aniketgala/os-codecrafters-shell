@@ -13,7 +13,7 @@ public class Main {
         Scanner scanner = new Scanner(System.in);
         File currentDirectory = new File(System.getProperty("user.dir"));
 
-        Set<String> builtins = Set.of("echo", "exit", "type", "pwd", "cd");
+        Set<String> builtins = Set.of("echo", "exit", "type", "pwd", "cd", "jobs");
 
         while (true) {
             System.out.print("$ ");
@@ -77,6 +77,8 @@ public class Main {
                         writeError(command + ": not found\n", redirect);
                     }
                 }
+            } else if (parts.get(0).equals("jobs")) {
+                continue;
             } else {
                 String command = parts.get(0);
 
