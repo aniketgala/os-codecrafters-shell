@@ -23,6 +23,10 @@ public class Main {
                 String directory = input.substring(3);
                 File targetDirectory = new File(directory);
 
+                if (!targetDirectory.isAbsolute()) {
+                    targetDirectory = new File(currentDirectory, directory);
+                }
+
                 if (targetDirectory.isDirectory()) {
                     currentDirectory = targetDirectory;
                 } else {
