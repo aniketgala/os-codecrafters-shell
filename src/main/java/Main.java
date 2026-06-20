@@ -15,7 +15,6 @@ public class Main {
         Scanner scanner = new Scanner(System.in);
         File currentDirectory = new File(System.getProperty("user.dir"));
         LinkedHashMap<Integer, BackgroundJob> backgroundJobs = new LinkedHashMap<>();
-        int nextJobNumber = 1;
 
         Set<String> builtins = Set.of("echo", "exit", "type", "pwd", "cd", "jobs");
 
@@ -118,7 +117,7 @@ public class Main {
 
                 String path = System.getenv("PATH");
                 boolean found = false;
-                int jobNumber = nextJobNumber;
+                int jobNumber = nextAvailableJobNumber(backgroundJobs);
 
                 for (String dir : path.split(":")) {
                     File file = new File(dir, command);
@@ -140,7 +139,6 @@ public class Main {
                         if (background) {
                             System.out.println("[" + jobNumber + "] " + process.pid());
                             backgroundJobs.put(jobNumber, new BackgroundJob(String.join(" ", redirect.arguments), process));
-                            nextJobNumber++;
                             found = true;
                             break;
                         }
@@ -263,6 +261,14 @@ public class Main {
         try (FileWriter writer = new FileWriter(file, append)) {
             // Truncate or create the redirected file up front.
         }
+    }
+
+    private static int nextAvailableJobNumber(LinkedHashMap<Integer, BackgroundJob> backgroundJobs) {
+        int jobNumber = 1;
+        while (backgroundJobs.containsKey(jobNumber)) {
+            jobNumber++;
+        }
+        return jobNumber;
     }
 
     private static void reportCompletedJobs(LinkedHashMap<Integer, BackgroundJob> backgroundJobs) {
