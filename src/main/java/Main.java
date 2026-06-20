@@ -98,13 +98,16 @@ public class Main {
         List<String> parts = new ArrayList<>();
         StringBuilder current = new StringBuilder();
         boolean inSingleQuotes = false;
+        boolean inDoubleQuotes = false;
 
         for (int i = 0; i < input.length(); i++) {
             char ch = input.charAt(i);
 
-            if (ch == '\'') {
+            if (ch == '\'' && !inDoubleQuotes) {
                 inSingleQuotes = !inSingleQuotes;
-            } else if (!inSingleQuotes && Character.isWhitespace(ch)) {
+            } else if (ch == '"' && !inSingleQuotes) {
+                inDoubleQuotes = !inDoubleQuotes;
+            } else if (!inSingleQuotes && !inDoubleQuotes && Character.isWhitespace(ch)) {
                 if (current.length() > 0) {
                     parts.add(current.toString());
                     current.setLength(0);
