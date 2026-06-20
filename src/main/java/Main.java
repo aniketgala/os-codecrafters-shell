@@ -19,6 +19,10 @@ public class Main {
             System.out.print("$ ");
             String input = scanner.nextLine();
             List<String> parts = parseArguments(input);
+            boolean background = !parts.isEmpty() && parts.get(parts.size() - 1).equals("&");
+            if (background) {
+                parts = new ArrayList<>(parts.subList(0, parts.size() - 1));
+            }
             Redirect redirect = parseRedirect(parts);
 
             if (redirect.outputFile != null && !redirect.appendOutput) {
@@ -98,6 +102,11 @@ public class Main {
                             pb.redirectError(ProcessBuilder.Redirect.PIPE);
                         }
                         Process process = pb.start();
+                        if (background) {
+                            System.out.println("[1] " + process.pid());
+                            found = true;
+                            break;
+                        }
                         String output;
                         String errorOutput = "";
                         try (InputStream inputStream = process.getInputStream()) {
