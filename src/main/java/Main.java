@@ -106,7 +106,6 @@ public class Main {
                     } else if (!job.doneReported) {
                         System.out.println("[" + jobNumber + "]" + marker + "  " + String.format("%-24s", "Done") + job.command);
                         job.doneReported = true;
-                    } else {
                         completedJobs.add(jobNumber);
                     }
                 }
@@ -284,7 +283,12 @@ public class Main {
                 String marker = jobNumber == lastJobNumber ? "+" : jobNumber == previousJobNumber ? "-" : " ";
                 System.out.println("[" + jobNumber + "]" + marker + "  " + String.format("%-24s", "Done") + job.command);
                 job.doneReported = true;
+                completedJobs.add(jobNumber);
             }
+        }
+
+        for (int jobNumber : completedJobs) {
+            backgroundJobs.remove(jobNumber);
         }
     }
 
