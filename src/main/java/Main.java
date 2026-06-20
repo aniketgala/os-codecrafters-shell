@@ -98,19 +98,16 @@ public class Main {
                 for (Map.Entry<Integer, BackgroundJob> entry : backgroundJobs.entrySet()) {
                     int jobNumber = entry.getKey();
                     BackgroundJob job = entry.getValue();
-
-                    if (!job.process.isAlive()) {
-                        if (!job.doneReported) {
-                            String marker = jobNumber == lastJobNumber ? "+" : jobNumber == previousJobNumber ? "-" : " ";
-                            System.out.println("[" + jobNumber + "]" + marker + "  " + String.format("%-24s", "Done") + job.command);
-                            job.doneReported = true;
-                        }
-                        completedJobs.add(jobNumber);
-                        continue;
-                    }
-
                     String marker = jobNumber == lastJobNumber ? "+" : jobNumber == previousJobNumber ? "-" : " ";
-                    System.out.println("[" + jobNumber + "]" + marker + "  " + String.format("%-24s", "Running") + job.command + " &");
+
+                    if (job.process.isAlive()) {
+                        System.out.println("[" + jobNumber + "]" + marker + "  " + String.format("%-24s", "Running") + job.command + " &");
+                    } else if (!job.doneReported) {
+                        System.out.println("[" + jobNumber + "]" + marker + "  " + String.format("%-24s", "Done") + job.command);
+                        job.doneReported = true;
+                    } else {
+                        completedJobs.add(jobNumber);
+                    }
                 }
 
                 for (int jobNumber : completedJobs) {
