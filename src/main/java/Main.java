@@ -21,11 +21,11 @@ public class Main {
             List<String> parts = parseArguments(input);
             Redirect redirect = parseRedirect(parts);
 
-            if (redirect.outputFile != null) {
-                touchFile(redirect.outputFile);
+            if (redirect.outputFile != null && !redirect.appendOutput) {
+                touchFile(redirect.outputFile, false);
             }
-            if (redirect.errorFile != null) {
-                touchFile(redirect.errorFile);
+            if (redirect.errorFile != null && !redirect.appendError) {
+                touchFile(redirect.errorFile, false);
             }
 
             if (parts.isEmpty()) {
@@ -165,29 +165,33 @@ public class Main {
         List<String> arguments = new ArrayList<>();
         File outputFile = null;
         File errorFile = null;
+        boolean appendOutput = false;
+        boolean appendError = false;
 
         for (int i = 0; i < parts.size(); i++) {
             String part = parts.get(i);
 
-            if ((part.equals(">") || part.equals("1>")) && i + 1 < parts.size()) {
+            if ((part.equals(">") || part.equals("1>") || part.equals(">>") || part.equals("1>>")) && i + 1 < parts.size()) {
                 outputFile = new File(parts.get(i + 1));
+                appendOutput = part.equals(">>") || part.equals("1>>");
                 i++;
-            } else if (part.equals("2>") && i + 1 < parts.size()) {
+            } else if ((part.equals("2>") || part.equals("2>>")) && i + 1 < parts.size()) {
                 errorFile = new File(parts.get(i + 1));
+                appendError = part.equals("2>>");
                 i++;
             } else {
                 arguments.add(part);
             }
         }
 
-        return new Redirect(arguments, outputFile, errorFile);
+        return new Redirect(arguments, outputFile, errorFile, appendOutput, appendError);
     }
 
     private static void writeOutput(String output, Redirect redirect) throws IOException {
         if (redirect.outputFile == null) {
             System.out.print(output);
         } else {
-            try (FileWriter writer = new FileWriter(redirect.outputFile)) {
+            try (FileWriter writer = new FileWriter(redirect.outputFile, redirect.appendOutput)) {
                 writer.write(output);
             }
         }
@@ -197,14 +201,14 @@ public class Main {
         if (redirect.errorFile == null) {
             System.err.print(output);
         } else {
-            try (FileWriter writer = new FileWriter(redirect.errorFile)) {
+            try (FileWriter writer = new FileWriter(redirect.errorFile, redirect.appendError)) {
                 writer.write(output);
             }
         }
     }
 
-    private static void touchFile(File file) throws IOException {
-        try (FileWriter writer = new FileWriter(file, false)) {
+    private static void touchFile(File file, boolean append) throws IOException {
+        try (FileWriter writer = new FileWriter(file, append)) {
             // Truncate or create the redirected file up front.
         }
     }
@@ -213,11 +217,15 @@ public class Main {
         private final List<String> arguments;
         private final File outputFile;
         private final File errorFile;
+        private final boolean appendOutput;
+        private final boolean appendError;
 
-        private Redirect(List<String> arguments, File outputFile, File errorFile) {
+        private Redirect(List<String> arguments, File outputFile, File errorFile, boolean appendOutput, boolean appendError) {
             this.arguments = arguments;
             this.outputFile = outputFile;
             this.errorFile = errorFile;
+            this.appendOutput = appendOutput;
+            this.appendError = appendError;
         }
     }
 }
