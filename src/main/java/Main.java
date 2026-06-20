@@ -21,6 +21,13 @@ public class Main {
             List<String> parts = parseArguments(input);
             Redirect redirect = parseRedirect(parts);
 
+            if (redirect.outputFile != null) {
+                touchFile(redirect.outputFile);
+            }
+            if (redirect.errorFile != null) {
+                touchFile(redirect.errorFile);
+            }
+
             if (parts.isEmpty()) {
                 continue;
             } else if (parts.get(0).equals("exit")) {
@@ -193,6 +200,12 @@ public class Main {
             try (FileWriter writer = new FileWriter(redirect.errorFile)) {
                 writer.write(output);
             }
+        }
+    }
+
+    private static void touchFile(File file) throws IOException {
+        try (FileWriter writer = new FileWriter(file, false)) {
+            // Truncate or create the redirected file up front.
         }
     }
 
