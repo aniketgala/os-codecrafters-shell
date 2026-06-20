@@ -45,7 +45,7 @@ public class Main {
                 if (targetDirectory.isDirectory()) {
                     currentDirectory = targetDirectory;
                 } else {
-                    System.out.println("cd: " + directory + ": No such file or directory");
+                    writeError("cd: " + directory + ": No such file or directory\n", redirect);
                 }
             } else if (parts.get(0).equals("type")) {
                 String command = redirect.arguments.size() > 1 ? redirect.arguments.get(1) : "";
@@ -67,7 +67,7 @@ public class Main {
                     }
 
                     if (!found) {
-                        writeOutput(command + ": not found\n", redirect);
+                        writeError(command + ": not found\n", redirect);
                     }
                 }
             } else {
@@ -82,22 +82,35 @@ public class Main {
                     if (file.exists() && file.canExecute()) {
                         ProcessBuilder pb = new ProcessBuilder(redirect.arguments);
                         pb.directory(currentDirectory);
-                        pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                         pb.redirectOutput(ProcessBuilder.Redirect.PIPE);
+                        if (redirect.errorFile == null) {
+                            pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                        } else {
+                            pb.redirectError(ProcessBuilder.Redirect.PIPE);
+                        }
                         Process process = pb.start();
                         String output;
+                        String errorOutput = "";
                         try (InputStream inputStream = process.getInputStream()) {
                             output = new String(inputStream.readAllBytes(), StandardCharsets.UTF_8);
                         }
+                        if (redirect.errorFile != null) {
+                            try (InputStream errorStream = process.getErrorStream()) {
+                                errorOutput = new String(errorStream.readAllBytes(), StandardCharsets.UTF_8);
+                            }
+                        }
                         process.waitFor();
                         writeOutput(output, redirect);
+                        if (redirect.errorFile != null) {
+                            writeError(errorOutput, redirect);
+                        }
                         found = true;
                         break;
                     }
                 }
 
                 if (!found) {
-                    System.out.println(command + ": command not found");
+                    writeError(command + ": command not found\n", redirect);
                 }
             }
         }
@@ -144,6 +157,7 @@ public class Main {
     private static Redirect parseRedirect(List<String> parts) {
         List<String> arguments = new ArrayList<>();
         File outputFile = null;
+        File errorFile = null;
 
         for (int i = 0; i < parts.size(); i++) {
             String part = parts.get(i);
@@ -151,12 +165,15 @@ public class Main {
             if ((part.equals(">") || part.equals("1>")) && i + 1 < parts.size()) {
                 outputFile = new File(parts.get(i + 1));
                 i++;
+            } else if (part.equals("2>") && i + 1 < parts.size()) {
+                errorFile = new File(parts.get(i + 1));
+                i++;
             } else {
                 arguments.add(part);
             }
         }
 
-        return new Redirect(arguments, outputFile);
+        return new Redirect(arguments, outputFile, errorFile);
     }
 
     private static void writeOutput(String output, Redirect redirect) throws IOException {
@@ -169,13 +186,25 @@ public class Main {
         }
     }
 
+    private static void writeError(String output, Redirect redirect) throws IOException {
+        if (redirect.errorFile == null) {
+            System.err.print(output);
+        } else {
+            try (FileWriter writer = new FileWriter(redirect.errorFile)) {
+                writer.write(output);
+            }
+        }
+    }
+
     private static class Redirect {
         private final List<String> arguments;
         private final File outputFile;
+        private final File errorFile;
 
-        private Redirect(List<String> arguments, File outputFile) {
+        private Redirect(List<String> arguments, File outputFile, File errorFile) {
             this.arguments = arguments;
             this.outputFile = outputFile;
+            this.errorFile = errorFile;
         }
     }
 }
