@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Scanner;
 import java.util.Set;
 
@@ -85,22 +86,35 @@ public class Main {
                     }
                 }
             } else if (parts.get(0).equals("jobs")) {
+                List<Integer> completedJobs = new ArrayList<>();
                 int lastJobNumber = -1;
                 int previousJobNumber = -1;
-                for (int jobNumber : backgroundJobs.keySet()) {
+
+                for (Map.Entry<Integer, BackgroundJob> entry : backgroundJobs.entrySet()) {
                     previousJobNumber = lastJobNumber;
-                    lastJobNumber = jobNumber;
+                    lastJobNumber = entry.getKey();
                 }
 
-                for (int jobNumber : backgroundJobs.keySet()) {
-                    BackgroundJob job = backgroundJobs.get(jobNumber);
-                    String marker = " ";
-                    if (jobNumber == lastJobNumber) {
-                        marker = "+";
-                    } else if (jobNumber == previousJobNumber) {
-                        marker = "-";
+                for (Map.Entry<Integer, BackgroundJob> entry : backgroundJobs.entrySet()) {
+                    int jobNumber = entry.getKey();
+                    BackgroundJob job = entry.getValue();
+
+                    if (!job.process.isAlive()) {
+                        if (!job.doneReported) {
+                            String marker = jobNumber == lastJobNumber ? "+" : jobNumber == previousJobNumber ? "-" : " ";
+                            System.out.println("[" + jobNumber + "]" + marker + "  " + String.format("%-24s", "Done") + job.command);
+                            job.doneReported = true;
+                        }
+                        completedJobs.add(jobNumber);
+                        continue;
                     }
+
+                    String marker = jobNumber == lastJobNumber ? "+" : jobNumber == previousJobNumber ? "-" : " ";
                     System.out.println("[" + jobNumber + "]" + marker + "  " + String.format("%-24s", "Running") + job.command + " &");
+                }
+
+                for (int jobNumber : completedJobs) {
+                    backgroundJobs.remove(jobNumber);
                 }
             } else {
                 String command = parts.get(0);
@@ -128,7 +142,7 @@ public class Main {
                         Process process = pb.start();
                         if (background) {
                             System.out.println("[" + jobNumber + "] " + process.pid());
-                            backgroundJobs.put(jobNumber, new BackgroundJob(String.join(" ", redirect.arguments)));
+                            backgroundJobs.put(jobNumber, new BackgroundJob(String.join(" ", redirect.arguments), process));
                             nextJobNumber++;
                             found = true;
                             break;
@@ -268,9 +282,12 @@ public class Main {
 
     private static class BackgroundJob {
         private final String command;
+        private final Process process;
+        private boolean doneReported;
 
-        private BackgroundJob(String command) {
+        private BackgroundJob(String command, Process process) {
             this.command = command;
+            this.process = process;
         }
     }
 }
