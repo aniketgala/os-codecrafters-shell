@@ -21,20 +21,19 @@ public class Main {
         while (true) {
             System.out.print("$ ");
             String input = scanner.nextLine();
+            if (input.contains("|")) {
+                String[] pipelineParts = input.split("\\|", 2);
+                List<String> leftParts = parseArguments(pipelineParts[0].trim());
+                List<String> rightParts = parseArguments(pipelineParts[1].trim());
+                runPipeline(leftParts, rightParts, currentDirectory);
+                reportCompletedJobs(backgroundJobs);
+                continue;
+            }
             List<String> parts = parseArguments(input);
             String commandName = parts.isEmpty() ? "" : parts.get(0);
             boolean background = !parts.isEmpty() && parts.get(parts.size() - 1).equals("&");
             if (background) {
                 parts = new ArrayList<>(parts.subList(0, parts.size() - 1));
-            }
-
-            int pipeIndex = parts.indexOf("|");
-            if (pipeIndex != -1) {
-                List<String> leftParts = new ArrayList<>(parts.subList(0, pipeIndex));
-                List<String> rightParts = new ArrayList<>(parts.subList(pipeIndex + 1, parts.size()));
-                runPipeline(leftParts, rightParts, currentDirectory);
-                reportCompletedJobs(backgroundJobs);
-                continue;
             }
 
             Redirect redirect = parseRedirect(parts);
