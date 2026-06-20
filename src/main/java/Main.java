@@ -27,6 +27,16 @@ public class Main {
             if (background) {
                 parts = new ArrayList<>(parts.subList(0, parts.size() - 1));
             }
+
+            int pipeIndex = parts.indexOf("|");
+            if (pipeIndex != -1) {
+                List<String> leftParts = new ArrayList<>(parts.subList(0, pipeIndex));
+                List<String> rightParts = new ArrayList<>(parts.subList(pipeIndex + 1, parts.size()));
+                runPipeline(leftParts, rightParts, currentDirectory);
+                reportCompletedJobs(backgroundJobs);
+                continue;
+            }
+
             Redirect redirect = parseRedirect(parts);
 
             if (redirect.outputFile != null && !redirect.appendOutput) {
@@ -296,6 +306,29 @@ public class Main {
         for (int jobNumber : completedJobs) {
             backgroundJobs.remove(jobNumber);
         }
+    }
+
+    private static void runPipeline(List<String> leftParts, List<String> rightParts, File currentDirectory) throws IOException, InterruptedException {
+        ProcessBuilder leftBuilder = new ProcessBuilder(leftParts);
+        ProcessBuilder rightBuilder = new ProcessBuilder(rightParts);
+
+        leftBuilder.directory(currentDirectory);
+        rightBuilder.directory(currentDirectory);
+        leftBuilder.redirectError(ProcessBuilder.Redirect.INHERIT);
+        rightBuilder.redirectError(ProcessBuilder.Redirect.INHERIT);
+        leftBuilder.redirectOutput(ProcessBuilder.Redirect.PIPE);
+        rightBuilder.redirectInput(ProcessBuilder.Redirect.PIPE);
+
+        Process leftProcess = leftBuilder.start();
+        Process rightProcess = rightBuilder.start();
+
+        try (InputStream leftOutput = leftProcess.getInputStream();
+             java.io.OutputStream rightInput = rightProcess.getOutputStream()) {
+            leftOutput.transferTo(rightInput);
+        }
+
+        leftProcess.waitFor();
+        rightProcess.waitFor();
     }
 
     private static class Redirect {
