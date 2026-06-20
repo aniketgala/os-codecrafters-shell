@@ -27,6 +27,8 @@ public class Main {
                     targetDirectory = new File(currentDirectory, directory);
                 }
 
+                targetDirectory = targetDirectory.getCanonicalFile();
+
                 if (targetDirectory.isDirectory()) {
                     currentDirectory = targetDirectory;
                 } else {
