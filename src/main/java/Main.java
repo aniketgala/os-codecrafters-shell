@@ -5,8 +5,9 @@ import java.util.Set;
 public class Main {
     public static void main(String[] args) throws Exception {
         Scanner scanner = new Scanner(System.in);
+        File currentDirectory = new File(System.getProperty("user.dir"));
 
-        Set<String> builtins = Set.of("echo", "exit", "type", "pwd");
+        Set<String> builtins = Set.of("echo", "exit", "type", "pwd", "cd");
 
         while (true) {
             System.out.print("$ ");
@@ -17,7 +18,16 @@ public class Main {
             } else if (input.startsWith("echo ")) {
                 System.out.println(input.substring(5));
             } else if (input.equals("pwd")) {
-                System.out.println(System.getProperty("user.dir"));
+                System.out.println(currentDirectory.getAbsolutePath());
+            } else if (input.startsWith("cd ")) {
+                String directory = input.substring(3);
+                File targetDirectory = new File(directory);
+
+                if (targetDirectory.isDirectory()) {
+                    currentDirectory = targetDirectory;
+                } else {
+                    System.out.println("cd: " + directory + ": No such file or directory");
+                }
             } else if (input.startsWith("type ")) {
                 String command = input.substring(5);
 
@@ -53,6 +63,7 @@ public class Main {
 
                     if (file.exists() && file.canExecute()) {
                         ProcessBuilder pb = new ProcessBuilder(parts);
+                        pb.directory(currentDirectory);
                         pb.inheritIO();
                         Process process = pb.start();
                         process.waitFor();
