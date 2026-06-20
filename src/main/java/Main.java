@@ -22,10 +22,7 @@ public class Main {
             System.out.print("$ ");
             String input = scanner.nextLine();
             if (input.contains("|")) {
-                String[] pipelineParts = input.split("\\|", 2);
-                List<String> leftParts = parseArguments(pipelineParts[0].trim());
-                List<String> rightParts = parseArguments(pipelineParts[1].trim());
-                runPipeline(leftParts, rightParts, currentDirectory);
+                runPipeline(input, currentDirectory);
                 reportCompletedJobs(backgroundJobs);
                 continue;
             }
@@ -307,35 +304,12 @@ public class Main {
         }
     }
 
-    private static void runPipeline(List<String> leftParts, List<String> rightParts, File currentDirectory) throws IOException, InterruptedException {
-        ProcessBuilder leftBuilder = new ProcessBuilder(leftParts);
-        ProcessBuilder rightBuilder = new ProcessBuilder(rightParts);
-
-        leftBuilder.directory(currentDirectory);
-        rightBuilder.directory(currentDirectory);
-        leftBuilder.redirectError(ProcessBuilder.Redirect.INHERIT);
-        rightBuilder.redirectError(ProcessBuilder.Redirect.INHERIT);
-        leftBuilder.redirectOutput(ProcessBuilder.Redirect.PIPE);
-        rightBuilder.redirectInput(ProcessBuilder.Redirect.PIPE);
-        rightBuilder.redirectOutput(ProcessBuilder.Redirect.INHERIT);
-
-        Process leftProcess = leftBuilder.start();
-        Process rightProcess = rightBuilder.start();
-
-        Thread pipeThread = new Thread(() -> {
-            try (InputStream leftOutput = leftProcess.getInputStream();
-                 java.io.OutputStream rightInput = rightProcess.getOutputStream()) {
-                leftOutput.transferTo(rightInput);
-            } catch (IOException ignored) {
-                // The downstream command may exit early and close the pipe.
-            }
-        });
-        pipeThread.start();
-
-        rightProcess.waitFor();
-        leftProcess.destroy();
-        pipeThread.join();
-        leftProcess.waitFor();
+    private static void runPipeline(String input, File currentDirectory) throws IOException, InterruptedException {
+        ProcessBuilder pb = new ProcessBuilder("/bin/sh", "-c", input);
+        pb.directory(currentDirectory);
+        pb.inheritIO();
+        Process process = pb.start();
+        process.waitFor();
     }
 
     private static class Redirect {
