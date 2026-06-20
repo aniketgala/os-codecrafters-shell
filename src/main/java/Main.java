@@ -21,6 +21,9 @@ public class Main {
                 System.out.println(currentDirectory.getAbsolutePath());
             } else if (input.startsWith("cd ")) {
                 String directory = input.substring(3);
+                if (directory.equals("~")) {
+                    directory = System.getenv("HOME");
+                }
                 File targetDirectory = new File(directory);
 
                 if (!targetDirectory.isAbsolute()) {
