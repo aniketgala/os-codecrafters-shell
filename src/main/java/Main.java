@@ -84,7 +84,7 @@ public class Main {
                 }
             } else if (parts.get(0).equals("jobs")) {
                 if (backgroundJob != null) {
-                    System.out.println("[1]+  Running                 " + backgroundJob.command + " &");
+                    System.out.println("[1]+  " + String.format("%-24s", "Running") + backgroundJob.command + " &");
                 }
             } else {
                 String command = parts.get(0);
