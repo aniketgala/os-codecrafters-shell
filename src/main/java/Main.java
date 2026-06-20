@@ -317,17 +317,25 @@ public class Main {
         rightBuilder.redirectError(ProcessBuilder.Redirect.INHERIT);
         leftBuilder.redirectOutput(ProcessBuilder.Redirect.PIPE);
         rightBuilder.redirectInput(ProcessBuilder.Redirect.PIPE);
+        rightBuilder.redirectOutput(ProcessBuilder.Redirect.INHERIT);
 
         Process leftProcess = leftBuilder.start();
         Process rightProcess = rightBuilder.start();
 
-        try (InputStream leftOutput = leftProcess.getInputStream();
-             java.io.OutputStream rightInput = rightProcess.getOutputStream()) {
-            leftOutput.transferTo(rightInput);
-        }
+        Thread pipeThread = new Thread(() -> {
+            try (InputStream leftOutput = leftProcess.getInputStream();
+                 java.io.OutputStream rightInput = rightProcess.getOutputStream()) {
+                leftOutput.transferTo(rightInput);
+            } catch (IOException ignored) {
+                // The downstream command may exit early and close the pipe.
+            }
+        });
+        pipeThread.start();
 
-        leftProcess.waitFor();
         rightProcess.waitFor();
+        leftProcess.destroy();
+        pipeThread.join();
+        leftProcess.waitFor();
     }
 
     private static class Redirect {
