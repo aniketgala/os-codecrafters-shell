@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Scanner;
 import java.util.Set;
@@ -12,7 +13,8 @@ public class Main {
     public static void main(String[] args) throws Exception {
         Scanner scanner = new Scanner(System.in);
         File currentDirectory = new File(System.getProperty("user.dir"));
-        BackgroundJob backgroundJob = null;
+        LinkedHashMap<Integer, BackgroundJob> backgroundJobs = new LinkedHashMap<>();
+        int nextJobNumber = 1;
 
         Set<String> builtins = Set.of("echo", "exit", "type", "pwd", "cd", "jobs");
 
@@ -83,14 +85,29 @@ public class Main {
                     }
                 }
             } else if (parts.get(0).equals("jobs")) {
-                if (backgroundJob != null) {
-                    System.out.println("[1]+  " + String.format("%-24s", "Running") + backgroundJob.command + " &");
+                int lastJobNumber = -1;
+                int previousJobNumber = -1;
+                for (int jobNumber : backgroundJobs.keySet()) {
+                    previousJobNumber = lastJobNumber;
+                    lastJobNumber = jobNumber;
+                }
+
+                for (int jobNumber : backgroundJobs.keySet()) {
+                    BackgroundJob job = backgroundJobs.get(jobNumber);
+                    String marker = " ";
+                    if (jobNumber == lastJobNumber) {
+                        marker = "+";
+                    } else if (jobNumber == previousJobNumber) {
+                        marker = "-";
+                    }
+                    System.out.println("[" + jobNumber + "]" + marker + "  " + String.format("%-24s", "Running") + job.command + " &");
                 }
             } else {
                 String command = parts.get(0);
 
                 String path = System.getenv("PATH");
                 boolean found = false;
+                int jobNumber = nextJobNumber;
 
                 for (String dir : path.split(":")) {
                     File file = new File(dir, command);
@@ -110,8 +127,9 @@ public class Main {
                         }
                         Process process = pb.start();
                         if (background) {
-                            System.out.println("[1] " + process.pid());
-                            backgroundJob = new BackgroundJob(String.join(" ", redirect.arguments));
+                            System.out.println("[" + jobNumber + "] " + process.pid());
+                            backgroundJobs.put(jobNumber, new BackgroundJob(String.join(" ", redirect.arguments)));
+                            nextJobNumber++;
                             found = true;
                             break;
                         }
