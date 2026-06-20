@@ -23,6 +23,7 @@ public class Main {
             System.out.print("$ ");
             String input = scanner.nextLine();
             List<String> parts = parseArguments(input);
+            String commandName = parts.isEmpty() ? "" : parts.get(0);
             boolean background = !parts.isEmpty() && parts.get(parts.size() - 1).equals("&");
             if (background) {
                 parts = new ArrayList<>(parts.subList(0, parts.size() - 1));
@@ -168,6 +169,10 @@ public class Main {
                     writeError(command + ": command not found\n", redirect);
                 }
             }
+
+            if (!commandName.equals("jobs")) {
+                reportCompletedJobs(backgroundJobs);
+            }
         }
 
         scanner.close();
@@ -258,6 +263,28 @@ public class Main {
     private static void touchFile(File file, boolean append) throws IOException {
         try (FileWriter writer = new FileWriter(file, append)) {
             // Truncate or create the redirected file up front.
+        }
+    }
+
+    private static void reportCompletedJobs(LinkedHashMap<Integer, BackgroundJob> backgroundJobs) {
+        List<Integer> completedJobs = new ArrayList<>();
+        int lastJobNumber = -1;
+        int previousJobNumber = -1;
+
+        for (Map.Entry<Integer, BackgroundJob> entry : backgroundJobs.entrySet()) {
+            previousJobNumber = lastJobNumber;
+            lastJobNumber = entry.getKey();
+        }
+
+        for (Map.Entry<Integer, BackgroundJob> entry : backgroundJobs.entrySet()) {
+            int jobNumber = entry.getKey();
+            BackgroundJob job = entry.getValue();
+
+            if (!job.process.isAlive() && !job.doneReported) {
+                String marker = jobNumber == lastJobNumber ? "+" : jobNumber == previousJobNumber ? "-" : " ";
+                System.out.println("[" + jobNumber + "]" + marker + "  " + String.format("%-24s", "Done") + job.command);
+                job.doneReported = true;
+            }
         }
     }
 
