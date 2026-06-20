@@ -12,6 +12,7 @@ public class Main {
     public static void main(String[] args) throws Exception {
         Scanner scanner = new Scanner(System.in);
         File currentDirectory = new File(System.getProperty("user.dir"));
+        BackgroundJob backgroundJob = null;
 
         Set<String> builtins = Set.of("echo", "exit", "type", "pwd", "cd", "jobs");
 
@@ -82,7 +83,9 @@ public class Main {
                     }
                 }
             } else if (parts.get(0).equals("jobs")) {
-                continue;
+                if (backgroundJob != null) {
+                    System.out.println("[1]+  Running                 " + backgroundJob.command + " &");
+                }
             } else {
                 String command = parts.get(0);
 
@@ -90,26 +93,27 @@ public class Main {
                 boolean found = false;
 
                 for (String dir : path.split(":")) {
-                        File file = new File(dir, command);
+                    File file = new File(dir, command);
 
-                        if (file.exists() && file.canExecute()) {
-                            ProcessBuilder pb = new ProcessBuilder(redirect.arguments);
-                            pb.directory(currentDirectory);
-                            if (background) {
-                                pb.inheritIO();
+                    if (file.exists() && file.canExecute()) {
+                        ProcessBuilder pb = new ProcessBuilder(redirect.arguments);
+                        pb.directory(currentDirectory);
+                        if (background) {
+                            pb.inheritIO();
+                        } else {
+                            pb.redirectOutput(ProcessBuilder.Redirect.PIPE);
+                            if (redirect.errorFile == null) {
+                                pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                             } else {
-                                pb.redirectOutput(ProcessBuilder.Redirect.PIPE);
-                                if (redirect.errorFile == null) {
-                                    pb.redirectError(ProcessBuilder.Redirect.INHERIT);
-                                } else {
-                                    pb.redirectError(ProcessBuilder.Redirect.PIPE);
-                                }
+                                pb.redirectError(ProcessBuilder.Redirect.PIPE);
                             }
-                            Process process = pb.start();
-                            if (background) {
-                                System.out.println("[1] " + process.pid());
-                                found = true;
-                                break;
+                        }
+                        Process process = pb.start();
+                        if (background) {
+                            System.out.println("[1] " + process.pid());
+                            backgroundJob = new BackgroundJob(String.join(" ", redirect.arguments));
+                            found = true;
+                            break;
                         }
                         String output;
                         String errorOutput = "";
@@ -241,6 +245,14 @@ public class Main {
             this.errorFile = errorFile;
             this.appendOutput = appendOutput;
             this.appendError = appendError;
+        }
+    }
+
+    private static class BackgroundJob {
+        private final String command;
+
+        private BackgroundJob(String command) {
+            this.command = command;
         }
     }
 }
