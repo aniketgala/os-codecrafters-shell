@@ -1,4 +1,6 @@
 import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Scanner;
 import java.util.Set;
 
@@ -12,15 +14,18 @@ public class Main {
         while (true) {
             System.out.print("$ ");
             String input = scanner.nextLine();
+            List<String> parts = parseArguments(input);
 
-            if (input.equals("exit")) {
+            if (parts.isEmpty()) {
+                continue;
+            } else if (parts.get(0).equals("exit")) {
                 break;
-            } else if (input.startsWith("echo ")) {
-                System.out.println(input.substring(5));
-            } else if (input.equals("pwd")) {
+            } else if (parts.get(0).equals("echo")) {
+                System.out.println(String.join(" ", parts.subList(1, parts.size())));
+            } else if (parts.get(0).equals("pwd")) {
                 System.out.println(currentDirectory.getAbsolutePath());
-            } else if (input.startsWith("cd ")) {
-                String directory = input.substring(3);
+            } else if (parts.get(0).equals("cd")) {
+                String directory = parts.size() > 1 ? parts.get(1) : "";
                 if (directory.equals("~")) {
                     directory = System.getenv("HOME");
                 }
@@ -37,8 +42,8 @@ public class Main {
                 } else {
                     System.out.println("cd: " + directory + ": No such file or directory");
                 }
-            } else if (input.startsWith("type ")) {
-                String command = input.substring(5);
+            } else if (parts.get(0).equals("type")) {
+                String command = parts.size() > 1 ? parts.get(1) : "";
 
                 if (builtins.contains(command)) {
                     System.out.println(command + " is a shell builtin");
@@ -61,8 +66,7 @@ public class Main {
                     }
                 }
             } else {
-                String[] parts = input.split("\\s+");
-                String command = parts[0];
+                String command = parts.get(0);
 
                 String path = System.getenv("PATH");
                 boolean found = false;
@@ -88,5 +92,32 @@ public class Main {
         }
 
         scanner.close();
+    }
+
+    private static List<String> parseArguments(String input) {
+        List<String> parts = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+        boolean inSingleQuotes = false;
+
+        for (int i = 0; i < input.length(); i++) {
+            char ch = input.charAt(i);
+
+            if (ch == '\'') {
+                inSingleQuotes = !inSingleQuotes;
+            } else if (!inSingleQuotes && Character.isWhitespace(ch)) {
+                if (current.length() > 0) {
+                    parts.add(current.toString());
+                    current.setLength(0);
+                }
+            } else {
+                current.append(ch);
+            }
+        }
+
+        if (current.length() > 0) {
+            parts.add(current.toString());
+        }
+
+        return parts;
     }
 }
