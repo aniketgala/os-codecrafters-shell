@@ -26,11 +26,11 @@ public class Main {
             } else if (parts.get(0).equals("exit")) {
                 break;
             } else if (parts.get(0).equals("echo")) {
-                writeOutput(String.join(" ", parts.subList(1, parts.size())) + "\n", redirect);
+                writeOutput(String.join(" ", redirect.arguments.subList(1, redirect.arguments.size())) + "\n", redirect);
             } else if (parts.get(0).equals("pwd")) {
                 writeOutput(currentDirectory.getAbsolutePath() + "\n", redirect);
             } else if (parts.get(0).equals("cd")) {
-                String directory = parts.size() > 1 ? parts.get(1) : "";
+                String directory = redirect.arguments.size() > 1 ? redirect.arguments.get(1) : "";
                 if (directory.equals("~")) {
                     directory = System.getenv("HOME");
                 }
@@ -48,7 +48,7 @@ public class Main {
                     System.out.println("cd: " + directory + ": No such file or directory");
                 }
             } else if (parts.get(0).equals("type")) {
-                String command = parts.size() > 1 ? parts.get(1) : "";
+                String command = redirect.arguments.size() > 1 ? redirect.arguments.get(1) : "";
 
                 if (builtins.contains(command)) {
                     writeOutput(command + " is a shell builtin\n", redirect);
