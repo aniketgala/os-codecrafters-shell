@@ -5,7 +5,8 @@ import java.util.Set;
 public class Main {
     public static void main(String[] args) throws Exception {
         Scanner scanner = new Scanner(System.in);
-        Set<String> builtins = Set.of("echo", "exit", "type");
+
+        Set<String> builtins = Set.of("echo", "exit", "type", "pwd");
 
         while (true) {
             System.out.print("$ ");
@@ -15,6 +16,8 @@ public class Main {
                 break;
             } else if (input.startsWith("echo ")) {
                 System.out.println(input.substring(5));
+            } else if (input.equals("pwd")) {
+                System.out.println(System.getProperty("user.dir"));
             } else if (input.startsWith("type ")) {
                 String command = input.substring(5);
 
@@ -63,5 +66,7 @@ public class Main {
                 }
             }
         }
+
+        scanner.close();
     }
 }
